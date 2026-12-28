@@ -1,0 +1,66 @@
+#include <iostream>//decoder
+#include <cstring>
+#include <fstream>
+
+using namespace std;
+
+FILE *f, *g;
+
+struct Tree {
+    int left;
+    int right;
+    int parent;
+    int symbol;
+};
+
+Tree tree[512];
+
+int main() {
+    f = fopen("output.txt", "rb");
+    g = fopen("decoded.jpeg", "wb");
+
+    unsigned long long n;
+    int sizetree;
+
+    fscanf(f, "%llu\n", &n);
+    fscanf(f, "%d\n", &sizetree);
+
+    for (int i = 0; i < sizetree; i++) {
+        fscanf(f,"%d %d %d %d\n", &tree[i].left, &tree[i].right, &tree[i].parent, &tree[i].symbol);
+    }
+    if (n > 0) {
+        int root = sizetree - 1;
+        if (tree[root].left == -1) {
+            for (unsigned long long i = 0; i < n; i++) {
+                fprintf(g, "%c", tree[root].symbol);
+            }
+        }
+        else {
+            unsigned long long cnt = 0;
+            int t = root;
+            unsigned char buf;
+            while (cnt < n) {
+                fscanf(f, "%c", &buf);
+                for (int i = 7; i >= 0 && cnt < n; i--) {
+                    int bit = (buf >> i) & 1;
+                    if (bit == 0) {
+                        t = tree[t].left;
+                    }
+                    else {
+                        t = tree[t].right;
+                    }
+                    if (tree[t].left == -1) {
+                        fprintf(g, "%c", tree[t].symbol);
+                        cnt++;
+                        t = root;
+                    }
+                }
+            }
+        }
+    }
+    cout <<"Всё сделанно";
+    fclose(f);
+    fclose(g);
+
+    return 0;
+}
