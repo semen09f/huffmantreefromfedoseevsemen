@@ -1,0 +1,158 @@
+#include <iostream>//archivator
+#include <cstring>
+#include <fstream>
+#include <array>
+#include <utility>
+#include <cstdio>
+
+using namespace std;
+
+FILE *f, *g;
+
+struct Forest {
+    int freqi;
+    int root;
+};
+
+struct Tree {
+    int left;
+    int right;
+    int parent;
+    int symbol;
+};
+
+Forest forest[256];
+Tree tree[512];
+pair<array<char, 256>, int> codes[256];
+
+void min_min(int sizeforest, int &min1, int &min2) {
+    min1 = -1;
+    min2 = -1;
+
+    for (int i = 0; i < sizeforest; i++) {
+        if (min1 == -1 || forest[i].freqi < forest[min1].freqi) {
+            min2 = min1;
+            min1 = i;
+        }
+        else if (min2 == -1 || forest[i].freqi < forest[min2].freqi) {
+            min2 = i;
+        }
+    }
+}
+
+int main() {
+    f = fopen("input.txt", "rb");
+    g = fopen("output.txt", "wb");
+
+    int freq[256];
+    unsigned char ch;
+    char temp;
+
+    memset(freq, 0, sizeof(freq));
+
+    while (fscanf(f, "%c", &temp) == 1) {
+        ch = (unsigned char)temp;
+        freq[ch]++;
+    }
+    int sizeforest = 0;
+    for (int i = 0; i < 256; i++) {
+        if (freq[i] != 0) {
+            forest[sizeforest].freqi = freq[i];
+            forest[sizeforest].root = sizeforest;
+            tree[sizeforest].symbol = i;
+            sizeforest++;
+        }
+    }
+
+    for (int i = 0; i < sizeforest; i++) {
+        tree[i].left = -1;
+        tree[i].right = -1;
+        tree[i].parent = -1;
+    }
+
+    int min1, min2;
+    int sizetree = sizeforest;
+
+    while (sizeforest > 1) {
+        min_min(sizeforest, min1, min2);
+
+        int sum = forest[min1].freqi + forest[min2].freqi;
+
+        tree[sizetree].left = forest[min1].root;
+        tree[sizetree].right = forest[min2].root;
+        tree[sizetree].parent = -1;
+        tree[sizetree].symbol = -1;
+
+        tree[forest[min1].root].parent = sizetree;
+        tree[forest[min2].root].parent = sizetree;
+
+        forest[min1].freqi = sum;
+        forest[min1].root = sizetree;
+
+        if (min2 != sizeforest - 1) {
+            forest[min2] = forest[sizeforest - 1];
+        }
+        sizeforest--;
+        sizetree++;
+    }
+    for (int i = 0; i < sizetree; i++) {
+        if (tree[i].left != -1) continue;
+        char code[256];
+        int len = 0, t = i;
+        while (tree[t].parent != -1) {
+            int p = tree[t].parent;
+
+            if (tree[p].left == t) {
+                code[len] = '0';
+            }
+            else {
+                code[len] = '1';
+            }
+            t = p;
+            len++;
+        }
+        for (int j = 0; j < len; j++) {
+            codes[tree[i].symbol].first[j] = code[len - 1 - j];
+        }
+        codes[tree[i].symbol].second = len;
+    }
+    if (sizetree == 1) {
+        int symbol = tree[0].symbol;
+        codes[symbol].first[0] = '0';
+        codes[symbol].second = 1;
+    }
+    rewind(f);
+    unsigned long long n = 0;
+    for (int i = 0; i < 256; i++) {
+        n += freq[i];
+    }
+    fprintf(g, "%llu\n", n);
+    fprintf(g, "%d\n", sizetree);
+    for (int i = 0; i < sizetree; i++) {
+        fprintf(g, "%d %d %d %d\n", tree[i].left, tree[i].right, tree[i].parent, tree[i].symbol);
+    }
+    unsigned char buf = 0;
+    int cnt = 0;
+    while (fscanf(f, "%c", &temp) == 1) {
+        ch = (unsigned char)temp;
+        int chlen = codes[ch].second;
+        for (int i = 0; i < chlen; i++) {
+            buf = buf << 1;
+            buf += codes[ch].first[i] - '0';
+            cnt++;
+            if (cnt == 8) {
+                fprintf(g, "%c", buf);
+                buf = 0;
+                cnt = 0;
+            }
+        }
+    }
+    if (cnt > 0) {
+        buf = buf << (8 - cnt);
+        fprintf(g, "%c", buf);
+    }
+    fclose(f);
+    fclose(g);
+
+    return 0;
+}
